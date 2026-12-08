@@ -147,26 +147,36 @@ function extractAttendanceData(text = '', spatialLines = []) {
     }
 
     // Equipamento e Serial
-    if (/Equipamento:|PaX-i|A9/i.test(rowText)) {
-      if (/PaX-i/i.test(rowText)) data.equipamento.modelo = 'PaX-i';
-      if (/A9/i.test(rowText)) data.equipamento.modelo = 'Vatech A9';
-      const sMatch = rowText.match(/047-[0-9]{6}/) || rowText.match(/(?:RC\s*)?(098-[0-9]{6})/i);
+    if (/Equipamento:|PaX-i|Vatech\s+A9|\bA9\b/i.test(rowText)) {
+      if (/Equipamento:/i.test(rowText)) {
+        const modExtracted = cleanName(
+          rowText
+            .replace(/.*Equipamento:\s*/i, '')
+            .replace(/Com\s+Ceph.*/i, '')
+            .replace(/n\.\s*S[eé]rie.*/i, '')
+            .replace(/\b[0-9]{3}-[0-9]{6}\b.*/, '')
+        );
+        if (modExtracted && modExtracted.length >= 2 && !/^Com\s/i.test(modExtracted)) {
+          data.equipamento.modelo = modExtracted;
+        }
+      }
+      if (!data.equipamento.modelo || data.equipamento.modelo === 'PaX-i') {
+        const modMatch = rowText.match(/Vatech\s+A9(?:\s+[A-Z0-9]{1,6})?/i) || rowText.match(/PaX-i(?:\s+3D(?:\s+Smart)?)?/i);
+        if (modMatch) data.equipamento.modelo = modMatch[0].trim();
+      }
+      const sMatch = rowText.match(/\b[0-9]{3}-[0-9]{6}\b/);
       if (sMatch) {
-        let sn = sMatch[0].replace(/\s+/g, '');
-        if (sn.startsWith('098-')) sn = 'RC' + sn;
-        data.equipamento.nSerie = sn;
+        data.equipamento.nSerie = sMatch[0];
       }
     }
     if (/n\.\s*S[eé]rie:?/i.test(rowText)) {
-      const sMatch = rowText.match(/047-[0-9]{6}/) || rowText.match(/(?:RC\s*)?(098-[0-9]{6})/i);
+      const sMatch = rowText.match(/\b[0-9]{3}-[0-9]{6}\b/);
       if (sMatch) {
-        let sn = sMatch[0].replace(/\s+/g, '');
-        if (sn.startsWith('098-')) sn = 'RC' + sn;
-        data.equipamento.nSerie = sn;
+        data.equipamento.nSerie = sMatch[0];
       }
-      const sSuffix = data.equipamento.nSerie ? data.equipamento.nSerie.replace(/^[A-Z0-9]+-/, '') : '';
+      const sParts = data.equipamento.nSerie ? data.equipamento.nSerie.split('-') : [];
       const nfMatch = rowText.match(/\b(16208|16440|16457|[0-9]{4,6})\b/);
-      if (nfMatch && !nfMatch[0].includes('047') && !nfMatch[0].includes('098') && nfMatch[0] !== sSuffix) {
+      if (nfMatch && !sParts.includes(nfMatch[0]) && !/^(047|098)$/.test(nfMatch[0])) {
         data.equipamento.notaFiscal = nfMatch[0];
       }
     }
@@ -234,15 +244,18 @@ function extractAttendanceData(text = '', spatialLines = []) {
   } else if (/Instala[cç][aã]o/i.test(text)) {
     data.servico = 'INSTALAÇÃO DE EQUIPAMENTO';
   }
-  if (/(?:Vatech\s+)?A9/i.test(text)) {
+  if (/Vatech\s+A9/i.test(text)) {
+    const mA9 = text.match(/Vatech\s+A9(?:\s+[A-Z0-9]{1,6})?/i);
+    if (mA9 && (!data.equipamento.modelo || data.equipamento.modelo === 'PaX-i' || data.equipamento.modelo === 'Vatech A9')) {
+      data.equipamento.modelo = mA9[0].trim();
+    }
+  } else if (/\bA9\b/i.test(text) && (!data.equipamento.modelo || data.equipamento.modelo === 'PaX-i')) {
     data.equipamento.modelo = 'Vatech A9';
   }
   if (!data.equipamento.nSerie) {
-    const sMatch = text.match(/(?:RC\s*)?(098-[0-9]{6})/i) || text.match(/047-[0-9]{6}/);
+    const sMatch = text.match(/\b[0-9]{3}-[0-9]{6}\b/);
     if (sMatch) {
-      let sn = sMatch[0].replace(/\s+/g, '');
-      if (sn.startsWith('098-')) sn = 'RC' + sn;
-      data.equipamento.nSerie = sn;
+      data.equipamento.nSerie = sMatch[0];
     }
   }
   if (!data.equipamento.notaFiscal) {

@@ -150,10 +150,10 @@ function renderMasterWorkflowHtml(attendanceData = {}, options = {}) {
   html = html.replace('id="cliEndereco" class="form-input" readonly', `id="cliEndereco" class="form-input" value="${escapeHtml(safeData.cliente.endereco)}" readonly`);
   html = html.replace('id="cliCidadeUf" class="form-input" readonly', `id="cliCidadeUf" class="form-input" value="${escapeHtml(safeData.cliente.cidadeUf)}" readonly`);
   html = html.replace('id="cliCep" class="form-input" readonly', `id="cliCep" class="form-input" value="${escapeHtml(safeData.cliente.cep)}" readonly`);
-  html = html.replace('id="eqModelo" class="form-input" readonly', `id="eqModelo" class="form-input" value="${escapeHtml(safeData.equipamento.modelo)}" readonly`);
-  html = html.replace('id="eqSerie" class="form-input" style="font-weight: bold; color: var(--primary);" readonly', `id="eqSerie" class="form-input" value="${escapeHtml(safeData.equipamento.nSerie)}" style="font-weight: bold; color: var(--primary);" readonly`);
-  html = html.replace('id="eqNF" class="form-input" readonly', `id="eqNF" class="form-input" value="${escapeHtml(safeData.equipamento.notaFiscal)}" readonly`);
-  html = html.replace('id="eqGarantia" class="form-input" readonly', `id="eqGarantia" class="form-input" value="${escapeHtml(safeData.equipamento.anosGarantia)} Anos" readonly`);
+  html = html.replace('id="eqModelo" class="form-input"', `id="eqModelo" class="form-input" value="${escapeHtml(safeData.equipamento.modelo)}"`);
+  html = html.replace('id="eqSerie" class="form-input" style="font-weight: bold; color: var(--primary);"', `id="eqSerie" class="form-input" value="${escapeHtml(safeData.equipamento.nSerie)}" style="font-weight: bold; color: var(--primary);"`);
+  html = html.replace('id="eqNF" class="form-input"', `id="eqNF" class="form-input" value="${escapeHtml(safeData.equipamento.notaFiscal)}"`);
+  html = html.replace('id="eqGarantia" class="form-input"', `id="eqGarantia" class="form-input" value="${escapeHtml(safeData.equipamento.anosGarantia)} Anos"`);
   html = html.replace('id="tecNome" class="form-input" readonly', `id="tecNome" class="form-input" value="${escapeHtml(safeData.tecnico.nomeTecnico)}" readonly`);
   html = html.replace('id="tecEmpresa" class="form-input" readonly', `id="tecEmpresa" class="form-input" value="${escapeHtml(safeData.tecnico.empresa)}" readonly`);
   html = html.replace('<span id="txtIdAtendimento">...</span>', `<span id="txtIdAtendimento">${escapeHtml(safeData.idAtendimento)}</span>`);
