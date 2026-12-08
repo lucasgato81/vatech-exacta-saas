@@ -4531,14 +4531,12 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
       this.restaurarPayloadSalvo(window.SAVED_PAYLOAD);
     }
 
-    // Se os campos de descrição estiverem vazios após restaurar rascunho, preenche com os textos oficiais
-    const descDesm = document.getElementById('relDescricao_desm');
-    if (descDesm && !descDesm.value.trim()) {
-      this.aplicarModeloTexto('desmontagem');
-    }
-    const descMont = document.getElementById('relDescricao_mont');
-    if (descMont && !descMont.value.trim()) {
-      this.aplicarModeloTexto('montagem');
+    // Campos de descrição técnica iniciam sempre em branco (sem auto-preenchimento)
+    if (!(typeof window !== 'undefined' && window.SAVED_PAYLOAD)) {
+      ['relDescricao_desm', 'relDescricao_mont', 'relDescricao'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
     }
     this.sincronizarCamposLegadosRelatorio();
     this.atualizarProgresso();
@@ -5428,7 +5426,7 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
       }
 
       if (data.inputs) {
-        const readonlyProtectedIds = new Set(['osId', 'osData', 'cliRazao', 'cliEndereco', 'cliCidadeUf', 'cliCep', 'eqModelo', 'eqSerie', 'eqNF', 'eqGarantia', 'tecNome', 'tecEmpresa']);
+        const readonlyProtectedIds = new Set(['osId', 'osData', 'cliRazao', 'cliEndereco', 'cliCidadeUf', 'cliCep', 'eqModelo', 'eqSerie', 'eqNF', 'eqGarantia', 'tecNome', 'tecEmpresa', 'relDescricao', 'relDescricao_desm', 'relDescricao_mont']);
         Object.entries(data.inputs).forEach(([id, val]) => {
           if (readonlyProtectedIds.has(id)) return;
           const el = document.getElementById(id);
