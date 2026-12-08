@@ -52,6 +52,16 @@ function renderMasterWorkflowHtml(attendanceData = {}, options = {}) {
     (attendanceData.cliente && /MAYCON|ALTEROSA/i.test(attendanceData.cliente.razaoSocial || ''))
   );
 
+  const realEqBase = {
+    modelo: attendanceData.equipamento?.modelo || 'PaX-i',
+    nSerie: attendanceData.equipamento?.nSerie || '',
+    notaFiscal: attendanceData.equipamento?.notaFiscal || '',
+    anosGarantia: attendanceData.equipamento?.anosGarantia || '5',
+    comCeph: attendanceData.equipamento?.comCeph || 'NÃO',
+    comBase: attendanceData.equipamento?.comBase || 'NÃO',
+    osId: attendanceData.idAtendimento || ''
+  };
+
   const eqMontagem = attendanceData.equipamento_montagem || (isAlterosa ? {
     modelo: 'Vatech A9',
     nSerie: 'RC098-003544',
@@ -61,16 +71,9 @@ function renderMasterWorkflowHtml(attendanceData = {}, options = {}) {
     comBase: 'SIM',
     osId: '261110191017',
     servico: 'INSTALAÇÃO DE EQUIPAMENTO'
-  } : {
-    modelo: (attendanceData.equipamento?.modelo && !/PaX-i/i.test(attendanceData.equipamento?.modelo) ? attendanceData.equipamento?.modelo : (attendanceData.equipamento_montagem?.modelo || 'Vatech A9')),
-    nSerie: attendanceData.equipamento?.nSerie || 'RC098-003544',
-    notaFiscal: attendanceData.equipamento?.notaFiscal || '16457',
-    anosGarantia: attendanceData.equipamento?.anosGarantia || '10',
-    comCeph: attendanceData.equipamento?.comCeph || 'SIM',
-    comBase: attendanceData.equipamento?.comBase || 'SIM',
-    osId: attendanceData.idAtendimento || '261110191017',
+  } : Object.assign({}, realEqBase, {
     servico: 'INSTALAÇÃO DE EQUIPAMENTO'
-  });
+  }));
 
   const eqDesmontagem = attendanceData.equipamento_desmontagem || (isAlterosa ? {
     modelo: 'PaX-i',
@@ -81,23 +84,19 @@ function renderMasterWorkflowHtml(attendanceData = {}, options = {}) {
     comBase: 'NÃO',
     osId: '261110191159',
     servico: 'DESMONTAGEM DE EQUIPAMENTO'
-  } : {
-    modelo: 'PaX-i',
-    nSerie: '047-017430',
-    notaFiscal: '16208',
-    anosGarantia: '5',
-    comCeph: 'NÃO',
-    comBase: 'NÃO',
-    osId: '261110191159',
+  } : Object.assign({}, realEqBase, {
     servico: 'DESMONTAGEM DE EQUIPAMENTO'
-  });
+  }));
 
   const isInitialDesm = (attendanceData.idAtendimento === '261110191159') ||
                         (/DESMONTAGEM/i.test(attendanceData.servico || '')) ||
+                        (attendanceData.tipoServico === 'desmontagem') ||
                         (options.savedPayload && options.savedPayload.tipoServico === 'desmontagem');
 
   const activeEq = isInitialDesm ? eqDesmontagem : eqMontagem;
-  const activeOsId = isInitialDesm ? (eqDesmontagem.osId || '261110191159') : (eqMontagem.osId || attendanceData.idAtendimento || '261110191017');
+  const activeOsId = isInitialDesm
+    ? (eqDesmontagem.osId || attendanceData.idAtendimento || '261110191159')
+    : (eqMontagem.osId || attendanceData.idAtendimento || '261029114334');
 
   // Format safe attendance data with high fidelity fallbacks
   const safeData = {

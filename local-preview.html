@@ -4179,7 +4179,8 @@ const app = {
         if (isAlterosa) {
           el.value = `Cheguei no cliente as 9:00 e comecei solicitando tudo que era do PaX-i, enquanto isso fui tirando foto para registro do equipamento, foto da quantidade de exames rezalizados e coloquei o equipamento em modo de embalagem. Quando a transportadora chegou eles não sabiam que era para levar o equipamento embora, ligaram para a transportadora e depois confirmaram essa informação. Como não sabiam do retorno do equipamento...`;
         } else {
-          el.value = `Cheguei no cliente às 09:00 e comecei solicitando tudo que era do PaX-i, enquanto isso fui tirando foto para registro do equipamento, foto da quantidade de exames realizados e coloquei o equipamento em modo de embalagem.
+          const modDesm = (this.equipamentoDesmontagem && this.equipamentoDesmontagem.modelo) || (this.dados && this.dados.equipamento && this.dados.equipamento.modelo) || 'equipamento Vatech';
+          el.value = `Cheguei no cliente às 09:00 e comecei solicitando tudo que era do ${modDesm}, enquanto isso fui tirando foto para registro do equipamento, foto da quantidade de exames realizados e coloquei o equipamento em modo de embalagem.
 Realizado o backup do banco de imagens e a remoção das licenças no software EzDent-i.
 Executada a desmontagem física completa: desacoplamento do suporte de fixação de parede, fixação dos parafusos de trava de transporte do Rotator, remoção da unidade Rotator, desacoplamento da coluna e remoção da base de apoio.
 Todos os módulos, posicionadores, apoios e cabos foram conferidos e acondicionados em suas embalagens apropriadas.
@@ -4193,12 +4194,13 @@ Com a chegada da transportadora, foram conferidas as ordens de transporte e o al
         if (isAlterosa) {
           el.value = `A instalação inicio logo após a retirada do equipamento antigo, o equipamento novo foi instalado, nivelado e posicioando. Os programas foram instalados e estão em funcionamento. O treinamento foi bem tranquilo, pois a equipe já está habituada com o programa da Vatech a novidade foi somente a tomografia.`;
         } else {
-          el.value = `Chegada ao cliente às 09:00. Realizada inspeção de recebimento dos volumes e integridade física de todas as embalagens, carenagens e componentes do equipamento Vatech A9.
+          const modMont = (this.equipamentoMontagem && this.equipamentoMontagem.modelo) || (this.dados && this.dados.equipamento && this.dados.equipamento.modelo) || 'equipamento Vatech';
+          el.value = `Chegada ao cliente às 09:00. Realizada inspeção de recebimento dos volumes e integridade física de todas as embalagens, carenagens e componentes do equipamento ${modMont}.
 Iniciada a montagem mecânica: posicionamento e nivelamento da base de solo, elevação e ancoragem mecânica da coluna, fixação do suporte estrutural de parede conforme especificações técnicas do fabricante.
 Instalação e acoplamento da unidade Rotator e conjunto cabeçote/sensor, com retirada das travas de transporte.
 Montagem do computador de aquisição, conexões elétricas e verificação da rede de alimentação (Fase-Neutro: 220V, Neutro-Terra < 3V).
 Instalação dos softwares e restauração das licenças (EzDent-i e Ez3D-i).
-Realizados alinhamentos dos feixes laser (sagital, coronal e Frankfurt), calibração do sensor e aquisição de radiografias panorâmicas e tomografias 3D de teste.
+Realizados alinhamentos dos feixes laser (sagital, coronal e Frankfurt), calibração do sensor e aquisição de radiografias de teste.
 Equipamento montado, testado e calibrado com sucesso, com excelente padrão de imagem radiográfica. Serviço concluído e equipamento liberado para operação clínica.`;
         }
         el.dispatchEvent(new Event('input'));
@@ -4354,6 +4356,18 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
 
   coletarDesmontagem() {
     const d = Object.assign({}, this.desmontagemData || {});
+    const stepDesm = document.getElementById('stepDesmontagem');
+    if (stepDesm) {
+      stepDesm.querySelectorAll('input[type="radio"]:checked').forEach(r => {
+        const oc = r.getAttribute('onchange') || '';
+        const m = oc.match(/atualizarDesmontagemRadio\('([^']+)'\s*,\s*'([^']+)'\)/);
+        if (m) {
+          d[m[1]] = m[2];
+        } else if (r.name) {
+          d[r.name.replace(/^desm_/, '')] = r.value;
+        }
+      });
+    }
     d.pc_senha_val = (document.getElementById('desm_pc_senha_val')?.value || '').trim();
     d.cbct = (document.getElementById('desm_cbct')?.value || '').trim();
     d.pano = (document.getElementById('desm_pano')?.value || '').trim();
@@ -4368,6 +4382,38 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
     d.transportadora_nome = (document.getElementById('desm_transportadora_nome')?.value || '').trim();
     d.observacoes = (document.getElementById('desm_observacoes')?.value || '').trim();
     return d;
+  },
+
+  restaurarDesmontagemUI(desmObj) {
+    if (!desmObj || typeof desmObj !== 'object') return;
+    this.desmontagemData = Object.assign({}, this.desmontagemData || {}, desmObj);
+    const stepDesm = document.getElementById('stepDesmontagem');
+    if (stepDesm) {
+      stepDesm.querySelectorAll('input[type="radio"]').forEach(r => {
+        const oc = r.getAttribute('onchange') || '';
+        const m = oc.match(/atualizarDesmontagemRadio\('([^']+)'\s*,\s*'([^']+)'\)/);
+        if (m && this.desmontagemData[m[1]] === m[2]) {
+          r.checked = true;
+        }
+      });
+    }
+    const textMap = {
+      desm_pc_senha_val: desmObj.pc_senha_val,
+      desm_cbct: desmObj.cbct,
+      desm_pano: desmObj.pano,
+      desm_ceph: desmObj.ceph,
+      desm_emb_base_detalhe: desmObj.emb_base_detalhe,
+      desm_emb_principal_detalhe: desmObj.emb_principal_detalhe,
+      desm_emb_rotator_detalhe: desmObj.emb_rotator_detalhe,
+      desm_emb_ceph_detalhe: desmObj.emb_ceph_detalhe,
+      desm_volumes_qtd: desmObj.volumes_qtd,
+      desm_transportadora_nome: desmObj.transportadora_nome,
+      desm_observacoes: desmObj.observacoes
+    };
+    Object.entries(textMap).forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (el && val !== undefined && val !== null) el.value = val;
+    });
   },
   dados: null,
   toggles: {},
@@ -4400,6 +4446,16 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
       (this.dados.cliente && /MAYCON|ALTEROSA/i.test(this.dados.cliente.razaoSocial || ''))
     ));
 
+    const realEqBase = {
+      modelo: (this.dados && this.dados.equipamento && this.dados.equipamento.modelo) || 'PaX-i',
+      nSerie: (this.dados && this.dados.equipamento && this.dados.equipamento.nSerie) || '',
+      notaFiscal: (this.dados && this.dados.equipamento && this.dados.equipamento.notaFiscal) || '',
+      anosGarantia: (this.dados && this.dados.equipamento && this.dados.equipamento.anosGarantia) || '5',
+      comCeph: (this.dados && this.dados.equipamento && this.dados.equipamento.comCeph) || 'NÃO',
+      comBase: (this.dados && this.dados.equipamento && this.dados.equipamento.comBase) || 'NÃO',
+      osId: (this.dados && this.dados.idAtendimento) || ''
+    };
+
     const defaultEqMont = isAlterosa ? {
       modelo: 'Vatech A9',
       nSerie: 'RC098-003544',
@@ -4409,16 +4465,9 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
       comBase: 'SIM',
       osId: '261110191017',
       servico: 'INSTALAÇÃO DE EQUIPAMENTO'
-    } : {
-      modelo: (this.dados && this.dados.equipamento && this.dados.equipamento.modelo && !/PaX-i/i.test(this.dados.equipamento.modelo)) ? this.dados.equipamento.modelo : 'Vatech A9',
-      nSerie: (this.dados && this.dados.equipamento && this.dados.equipamento.nSerie) || 'RC098-003544',
-      notaFiscal: (this.dados && this.dados.equipamento && this.dados.equipamento.notaFiscal) || '16457',
-      anosGarantia: (this.dados && this.dados.equipamento && this.dados.equipamento.anosGarantia) || '10',
-      comCeph: (this.dados && this.dados.equipamento && this.dados.equipamento.comCeph) || 'SIM',
-      comBase: (this.dados && this.dados.equipamento && this.dados.equipamento.comBase) || 'SIM',
-      osId: (this.dados && this.dados.idAtendimento) || '261110191017',
+    } : Object.assign({}, realEqBase, {
       servico: 'INSTALAÇÃO DE EQUIPAMENTO'
-    };
+    });
 
     const defaultEqDesm = isAlterosa ? {
       modelo: 'PaX-i',
@@ -4429,16 +4478,9 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
       comBase: 'NÃO',
       osId: '261110191159',
       servico: 'DESMONTAGEM DE EQUIPAMENTO'
-    } : {
-      modelo: 'PaX-i',
-      nSerie: '047-017430',
-      notaFiscal: '16208',
-      anosGarantia: '5',
-      comCeph: 'NÃO',
-      comBase: 'NÃO',
-      osId: '261110191159',
+    } : Object.assign({}, realEqBase, {
       servico: 'DESMONTAGEM DE EQUIPAMENTO'
-    };
+    });
 
     this.equipamentoMontagem = (this.dados && this.dados.equipamento_montagem)
       ? Object.assign({}, defaultEqMont, this.dados.equipamento_montagem)
@@ -5386,13 +5428,19 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
       }
 
       if (data.inputs) {
+        const readonlyProtectedIds = new Set(['osId', 'osData', 'cliRazao', 'cliEndereco', 'cliCidadeUf', 'cliCep', 'eqModelo', 'eqSerie', 'eqNF', 'eqGarantia', 'tecNome', 'tecEmpresa']);
         Object.entries(data.inputs).forEach(([id, val]) => {
+          if (readonlyProtectedIds.has(id)) return;
           const el = document.getElementById(id);
           if (el) {
-            if (el.type === 'checkbox') el.checked = !!val;
+            if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!val;
             else el.value = val;
           }
         });
+      }
+
+      if (data.desmontagem) {
+        this.restaurarDesmontagemUI(data.desmontagem);
       }
 
       // Restaura fotos autenticadas
@@ -5549,6 +5597,7 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
       dataInicial: getVal('relDataInicio_desm') || getVal('relDataInicio'),
       horaFinal: getVal('relHoraFim_desm') || getVal('relHoraFim') || '12:00',
       dataFim: getVal('relDataFim_desm') || getVal('relDataFim'),
+      dataFinal: getVal('relDataFim_desm') || getVal('relDataFim'),
       motivo: 'DESMONTAGEM DE EQUIPAMENTO',
       garantia: getVal('relGarantia_desm') || '5 Anos',
       descricaoTecnica: getVal('relDescricao_desm') || getVal('relDescricao')
@@ -5559,6 +5608,7 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
       dataInicial: getVal('relDataInicio_mont') || getVal('relDataInicio'),
       horaFinal: getVal('relHoraFim_mont') || getVal('relHoraFim') || '12:00',
       dataFim: getVal('relDataFim_mont') || getVal('relDataFim'),
+      dataFinal: getVal('relDataFim_mont') || getVal('relDataFim'),
       motivo: 'MONTAGEM DE EQUIPAMENTO',
       garantia: getVal('relGarantia_mont') || '5 Anos',
       descricaoTecnica: getVal('relDescricao_mont') || getVal('relDescricao')
@@ -5612,7 +5662,7 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
     const inputsMap = {};
     document.querySelectorAll('input, textarea, select').forEach(el => {
       if (el.id) {
-        inputsMap[el.id] = (el.type === 'checkbox') ? el.checked : el.value;
+        inputsMap[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value;
       }
     });
 
@@ -6102,39 +6152,27 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
 
     // 1. Dados e Perfil Exclusivos para Desmontagem
     const dDesm = JSON.parse(JSON.stringify(d));
-    const eqDesm = this.equipamentoDesmontagem || {
-      modelo: 'PaX-i',
-      nSerie: '047-017430',
-      notaFiscal: '16208',
-      anosGarantia: '5',
-      comCeph: 'NÃO',
-      comBase: 'NÃO',
-      osId: '261110191159',
+    const eqDesm = this.equipamentoDesmontagem || Object.assign({}, d.equipamento || {}, {
+      osId: d.idAtendimento || '',
       servico: 'DESMONTAGEM DE EQUIPAMENTO'
-    };
-    dDesm.idAtendimento = eqDesm.osId || '261110191159';
+    });
+    dDesm.idAtendimento = eqDesm.osId || d.idAtendimento || '';
     dDesm.equipamento = Object.assign({}, eqDesm);
     dDesm.servico = 'DESMONTAGEM DE EQUIPAMENTO';
     relDesm.motivo = 'DESMONTAGEM DE EQUIPAMENTO';
-    relDesm.garantia = (eqDesm.anosGarantia ? eqDesm.anosGarantia + ' Anos' : '5 Anos');
+    relDesm.garantia = (eqDesm.anosGarantia ? String(eqDesm.anosGarantia).replace(/\s*Anos?/i, '') + ' Anos' : '5 Anos');
 
     // 2. Dados e Perfil Exclusivos para Montagem
     const dMont = JSON.parse(JSON.stringify(d));
-    const eqMont = this.equipamentoMontagem || {
-      modelo: 'Vatech A9',
-      nSerie: 'RC098-003544',
-      notaFiscal: '16457',
-      anosGarantia: '10',
-      comCeph: 'SIM',
-      comBase: 'SIM',
-      osId: '261110191017',
+    const eqMont = this.equipamentoMontagem || Object.assign({}, d.equipamento || {}, {
+      osId: d.idAtendimento || '',
       servico: 'INSTALAÇÃO DE EQUIPAMENTO'
-    };
-    dMont.idAtendimento = eqMont.osId || '261110191017';
+    });
+    dMont.idAtendimento = eqMont.osId || d.idAtendimento || '';
     dMont.equipamento = Object.assign({}, eqMont);
     dMont.servico = 'INSTALAÇÃO DE EQUIPAMENTO';
     relMont.motivo = 'MONTAGEM DE EQUIPAMENTO';
-    relMont.garantia = (eqMont.anosGarantia ? eqMont.anosGarantia + ' Anos' : '10 Anos');
+    relMont.garantia = (eqMont.anosGarantia ? String(eqMont.anosGarantia).replace(/\s*Anos?/i, '') + ' Anos' : '5 Anos');
 
     let html = '';
     if (typeof gerarHtmlDossieCompleto === 'function') {
@@ -6395,13 +6433,19 @@ Equipamento montado, testado e calibrado com sucesso, com excelente padrão de i
       }
 
       if (payload.inputs) {
+        const readonlyProtectedIds = new Set(['osId', 'osData', 'cliRazao', 'cliEndereco', 'cliCidadeUf', 'cliCep', 'eqModelo', 'eqSerie', 'eqNF', 'eqGarantia', 'tecNome', 'tecEmpresa']);
         Object.keys(payload.inputs).forEach(id => {
+          if (readonlyProtectedIds.has(id)) return;
           const el = document.getElementById(id);
           if (el) {
-            if (el.type === 'checkbox') el.checked = !!payload.inputs[id];
+            if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!payload.inputs[id];
             else el.value = payload.inputs[id];
           }
         });
+      }
+
+      if (payload.desmontagem) {
+        this.restaurarDesmontagemUI(payload.desmontagem);
       }
 
       if (payload.relatorio_desmontagem) {
@@ -6828,6 +6872,42 @@ const PDF_GLOBAL_STYLE = `
     border-top: 0.5px solid #d1d5db;
     padding-top: 2px;
   }
+  a, a:link, a:visited, a[href^="tel"] {
+    color: inherit !important;
+    text-decoration: none !important;
+    pointer-events: none !important;
+  }
+  .desm-page {
+    width: 100%;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .chk-desm-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .chk-desm-table th {
+    background-color: #f3f4f6 !important;
+    font-weight: bold;
+    text-align: center;
+    font-size: 6.8pt;
+    line-height: 1.05;
+    padding: 1.5px 3px;
+  }
+  .chk-desm-table td {
+    font-size: 6.4pt;
+    line-height: 1.08;
+    padding: 1px 3px;
+    vertical-align: middle;
+  }
+  .chk-desm-table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .opt-nowrap {
+    white-space: nowrap;
+  }
 `;
 
 /**
@@ -6866,15 +6946,21 @@ function safeMultilineText(str, fallback) {
 
 function formatBrDate(dateInput) {
   if (!dateInput) return '';
+  const raw = String(dateInput).trim();
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) return raw;
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+  }
   try {
     const d = new Date(dateInput);
-    if (isNaN(d.getTime())) return String(dateInput);
+    if (isNaN(d.getTime())) return raw;
     const day = String(d.getDate()).padStart(2, '0');
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const year = d.getFullYear();
     return `${day}/${month}/${year}`;
   } catch (e) {
-    return String(dateInput);
+    return raw;
   }
 }
 
@@ -6909,195 +6995,195 @@ function gerarHtmlChecklistDesmontagem(dados, desm, sigs) {
   const rowsHtml = `
     <tr>
       <td>BackUp de Imagens</td>
-      <td>${checkMark(desm.backup, 'SIM')} SIM &nbsp; ${checkMark(desm.backup, 'NÃO')} NÃO &nbsp; ${checkMark(desm.backup, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.backup, 'SIM')} SIM &nbsp; ${checkMark(desm.backup, 'NÃO')} NÃO &nbsp; ${checkMark(desm.backup, 'N/A')} N/A</td>
       <td>${safeText(desm.backup_obs)}</td>
     </tr>
     <tr>
       <td>Foto da etiqueta Numero de Série</td>
-      <td>${checkMark(desm.foto_etiqueta_sn, 'SIM')} SIM &nbsp; ${checkMark(desm.foto_etiqueta_sn, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.foto_etiqueta_sn, 'SIM')} SIM &nbsp; ${checkMark(desm.foto_etiqueta_sn, 'NÃO')} NÃO</td>
       <td>${safeText(desm.foto_etiqueta_sn_obs)}</td>
     </tr>
     <tr>
       <td>PC de aquisição tem senha?</td>
-      <td>${checkMark(desm.pc_senha, 'SIM')} SIM &nbsp; ${checkMark(desm.pc_senha, 'NÃO')} NÃO</td>
-      <td>Senha: <u>${safeText(desm.pc_senha_val, '__________________________')}</u></td>
+      <td class="opt-nowrap">${checkMark(desm.pc_senha, 'SIM')} SIM &nbsp; ${checkMark(desm.pc_senha, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">Senha: <u>${safeText(desm.pc_senha_val, '______________________')}</u></td>
     </tr>
     <tr>
       <td>Foto de Contador Imagens</td>
-      <td>${checkMark(desm.contador_foto, 'SIM')} SIM &nbsp; ${checkMark(desm.contador_foto, 'NÃO')} NÃO</td>
-      <td>CBCT: <u>${safeText(desm.cbct, '____')}</u> PANO: <u>${safeText(desm.pano, '____')}</u> CEPH: <u>${safeText(desm.ceph, '____')}</u></td>
+      <td class="opt-nowrap">${checkMark(desm.contador_foto, 'SIM')} SIM &nbsp; ${checkMark(desm.contador_foto, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">CBCT: <u>${safeText(desm.cbct, '____')}</u> &nbsp;PANO: <u>${safeText(desm.pano, '____')}</u> &nbsp;CEPH: <u>${safeText(desm.ceph, '____')}</u></td>
     </tr>
     <tr>
       <td>Modo Embalagem PKEN_1</td>
-      <td>${checkMark(desm.modo_embalagem, 'SIM')} SIM &nbsp; ${checkMark(desm.modo_embalagem, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.modo_embalagem, 'SIM')} SIM &nbsp; ${checkMark(desm.modo_embalagem, 'NÃO')} NÃO</td>
       <td>${safeText(desm.modo_embalagem_obs)}</td>
     </tr>
     <tr>
       <td>Retirar Licença Ezdent-i</td>
-      <td>${checkMark(desm.licenca_ezdent, 'SIM')} SIM &nbsp; ${checkMark(desm.licenca_ezdent, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.licenca_ezdent, 'SIM')} SIM &nbsp; ${checkMark(desm.licenca_ezdent, 'NÃO')} NÃO</td>
       <td>${safeText(desm.licenca_ezdent_obs)}</td>
     </tr>
     <tr>
       <td>Retirar Licença Ez3D-i</td>
-      <td>${checkMark(desm.licenca_ez3d, 'SIM')} SIM &nbsp; ${checkMark(desm.licenca_ez3d, 'NÃO')} NÃO &nbsp; ${checkMark(desm.licenca_ez3d, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.licenca_ez3d, 'SIM')} SIM &nbsp; ${checkMark(desm.licenca_ez3d, 'NÃO')} NÃO &nbsp; ${checkMark(desm.licenca_ez3d, 'N/A')} N/A</td>
       <td>${safeText(desm.licenca_ez3d_obs)}</td>
     </tr>
     <tr>
       <td>Verificar acessorios conforme Manual</td>
-      <td>${checkMark(desm.verif_acessorios, 'SIM')} SIM &nbsp; ${checkMark(desm.verif_acessorios, 'NÃO')} NÃO &nbsp; ${checkMark(desm.verif_acessorios, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.verif_acessorios, 'SIM')} SIM &nbsp; ${checkMark(desm.verif_acessorios, 'NÃO')} NÃO &nbsp; ${checkMark(desm.verif_acessorios, 'N/A')} N/A</td>
       <td>${safeText(desm.verif_acessorios_obs)}</td>
     </tr>
     <tr>
       <td>USB - Licenças</td>
-      <td>${checkMark(desm.usb_licencas, 'SIM')} SIM &nbsp; ${checkMark(desm.usb_licencas, 'NÃO')} NÃO &nbsp; ${checkMark(desm.usb_licencas, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.usb_licencas, 'SIM')} SIM &nbsp; ${checkMark(desm.usb_licencas, 'NÃO')} NÃO &nbsp; ${checkMark(desm.usb_licencas, 'N/A')} N/A</td>
       <td>${safeText(desm.usb_licencas_obs)}</td>
     </tr>
     <tr>
       <td>CD / USB - Software Captura</td>
-      <td colspan="2">${checkMark(desm.sw_captura, 'SIM, CD')} SIM, CD &nbsp; ${checkMark(desm.sw_captura, 'SIM, USB')} SIM, USB &nbsp; ${checkMark(desm.sw_captura, 'NÃO')} NÃO</td>
+      <td colspan="2" class="opt-nowrap">${checkMark(desm.sw_captura, 'SIM, CD')} SIM, CD &nbsp; ${checkMark(desm.sw_captura, 'SIM, USB')} SIM, USB &nbsp; ${checkMark(desm.sw_captura, 'NÃO')} NÃO</td>
     </tr>
     <tr>
       <td>USB - Recovery PC</td>
-      <td colspan="2">${checkMark(desm.recovery_pc, 'SIM')} SIM &nbsp; ${checkMark(desm.recovery_pc, 'NÃO')} NÃO &nbsp; ${checkMark(desm.recovery_pc, 'PC do Cliente')} PC do CLiente</td>
+      <td colspan="2" class="opt-nowrap">${checkMark(desm.recovery_pc, 'SIM')} SIM &nbsp; ${checkMark(desm.recovery_pc, 'NÃO')} NÃO &nbsp; ${checkMark(desm.recovery_pc, 'PC do Cliente')} PC do Cliente</td>
     </tr>
     <tr>
       <td>Apoio de Tempora Direito e Esquerdo</td>
-      <td>${checkMark(desm.item_tempora, 'SIM')} SIM &nbsp; ${checkMark(desm.item_tempora, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.cond_tempora, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_tempora, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_tempora, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.item_tempora, 'SIM')} SIM &nbsp; ${checkMark(desm.item_tempora, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.cond_tempora, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_tempora, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_tempora, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Posicionador - Apoio queixo ALTO (tirar foto)</td>
-      <td>${checkMark(desm.item_queixo_alto, 'SIM')} SIM &nbsp; ${checkMark(desm.item_queixo_alto, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.cond_queixo_alto, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_queixo_alto, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_queixo_alto, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.item_queixo_alto, 'SIM')} SIM &nbsp; ${checkMark(desm.item_queixo_alto, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.cond_queixo_alto, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_queixo_alto, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_queixo_alto, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Posicionador - Apoio queixo Baixo (tirar foto)</td>
-      <td>${checkMark(desm.item_queixo_baixo, 'SIM')} SIM &nbsp; ${checkMark(desm.item_queixo_baixo, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.cond_queixo_baixo, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_queixo_baixo, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_queixo_baixo, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.item_queixo_baixo, 'SIM')} SIM &nbsp; ${checkMark(desm.item_queixo_baixo, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.cond_queixo_baixo, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_queixo_baixo, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_queixo_baixo, 'N/A')} N/A</td>
     </tr>
     <tr>
-      <td>Mordedor Padrao</td>
-      <td>${checkMark(desm.item_mordedor, 'SIM')} SIM &nbsp; ${checkMark(desm.item_mordedor, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.cond_mordedor, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_mordedor, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_mordedor, 'N/A')} N/A</td>
+      <td>Mordedor Padrão</td>
+      <td class="opt-nowrap">${checkMark(desm.item_mordedor, 'SIM')} SIM &nbsp; ${checkMark(desm.item_mordedor, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.cond_mordedor, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_mordedor, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_mordedor, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Posicionador Edentulo</td>
-      <td>${checkMark(desm.item_edentulo, 'SIM')} SIM &nbsp; ${checkMark(desm.item_edentulo, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.cond_edentulo, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_edentulo, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_edentulo, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.item_edentulo, 'SIM')} SIM &nbsp; ${checkMark(desm.item_edentulo, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.cond_edentulo, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_edentulo, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_edentulo, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Posicionador ATM</td>
-      <td>${checkMark(desm.item_atm, 'SIM')} SIM &nbsp; ${checkMark(desm.item_atm, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.cond_atm, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_atm, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_atm, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.item_atm, 'SIM')} SIM &nbsp; ${checkMark(desm.item_atm, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.cond_atm, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_atm, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_atm, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Apoio Nariz (modo Ceph)</td>
-      <td>${checkMark(desm.item_nariz, 'SIM')} SIM &nbsp; ${checkMark(desm.item_nariz, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.cond_nariz, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_nariz, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_nariz, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.item_nariz, 'SIM')} SIM &nbsp; ${checkMark(desm.item_nariz, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.cond_nariz, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_nariz, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_nariz, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Suporte de Olivas (modo Ceph)</td>
-      <td>${checkMark(desm.item_olivas, 'SIM')} SIM &nbsp; ${checkMark(desm.item_olivas, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.cond_olivas, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_olivas, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_olivas, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.item_olivas, 'SIM')} SIM &nbsp; ${checkMark(desm.item_olivas, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.cond_olivas, 'Marca de Uso')} Marca de Uso &nbsp; ${checkMark(desm.cond_olivas, 'Danificado')} Danificado &nbsp; ${checkMark(desm.cond_olivas, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Riscos na carenagem Coluna</td>
-      <td>${checkMark(desm.risco_coluna, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.risco_coluna, 'Leve')} Leve &nbsp; ${checkMark(desm.risco_coluna, 'Moderado')} Moderado &nbsp; ${checkMark(desm.risco_coluna, 'Profundos')} Profundos</td>
+      <td class="opt-nowrap">${checkMark(desm.risco_coluna, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.risco_coluna, 'Leve')} Leve &nbsp; ${checkMark(desm.risco_coluna, 'Moderado')} Moderado &nbsp; ${checkMark(desm.risco_coluna, 'Profundos')} Profundos</td>
     </tr>
     <tr>
       <td>Riscos na Carenagem Superior Principal</td>
-      <td>${checkMark(desm.risco_superior, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.risco_superior, 'Leve')} Leve &nbsp; ${checkMark(desm.risco_superior, 'Moderado')} Moderado &nbsp; ${checkMark(desm.risco_superior, 'Profundos')} Profundos</td>
+      <td class="opt-nowrap">${checkMark(desm.risco_superior, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.risco_superior, 'Leve')} Leve &nbsp; ${checkMark(desm.risco_superior, 'Moderado')} Moderado &nbsp; ${checkMark(desm.risco_superior, 'Profundos')} Profundos</td>
     </tr>
     <tr>
       <td>Riscos na Carenagem apoio de queixo</td>
-      <td>${checkMark(desm.risco_apoio_queixo, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.risco_apoio_queixo, 'Leve')} Leve &nbsp; ${checkMark(desm.risco_apoio_queixo, 'Moderado')} Moderado &nbsp; ${checkMark(desm.risco_apoio_queixo, 'Profundos')} Profundos</td>
+      <td class="opt-nowrap">${checkMark(desm.risco_apoio_queixo, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.risco_apoio_queixo, 'Leve')} Leve &nbsp; ${checkMark(desm.risco_apoio_queixo, 'Moderado')} Moderado &nbsp; ${checkMark(desm.risco_apoio_queixo, 'Profundos')} Profundos</td>
     </tr>
     <tr>
       <td>Riscos na Carenagem da Base</td>
-      <td>${checkMark(desm.risco_base, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.risco_base, 'Leve')} Leve &nbsp; ${checkMark(desm.risco_base, 'Moderado')} Moderado &nbsp; ${checkMark(desm.risco_base, 'Profundos')} Profundos</td>
+      <td class="opt-nowrap">${checkMark(desm.risco_base, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.risco_base, 'Leve')} Leve &nbsp; ${checkMark(desm.risco_base, 'Moderado')} Moderado &nbsp; ${checkMark(desm.risco_base, 'Profundos')} Profundos</td>
     </tr>
     <tr>
       <td>Riscos na Unidade Ceph</td>
-      <td>${checkMark(desm.risco_ceph, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.risco_ceph, 'Leve')} Leve &nbsp; ${checkMark(desm.risco_ceph, 'Moderado')} Moderado &nbsp; ${checkMark(desm.risco_ceph, 'Profundos')} Profundos</td>
+      <td class="opt-nowrap">${checkMark(desm.risco_ceph, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.risco_ceph, 'Leve')} Leve &nbsp; ${checkMark(desm.risco_ceph, 'Moderado')} Moderado &nbsp; ${checkMark(desm.risco_ceph, 'Profundos')} Profundos</td>
     </tr>
     <tr>
       <td>Suporte Fixação Parede Removido e Guardado</td>
-      <td>${checkMark(desm.parede_removido_1, 'SIM')} SIM &nbsp; ${checkMark(desm.parede_removido_1, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.parede_removido_1, 'SIM')} SIM &nbsp; ${checkMark(desm.parede_removido_1, 'NÃO')} NÃO</td>
       <td>${safeText(desm.parede_removido_1_obs)}</td>
     </tr>
     <tr>
-      <td>Fixaçao dos parafusos de travas Rotator</td>
-      <td>${checkMark(desm.trava_rotator, 'SIM')} SIM &nbsp; ${checkMark(desm.trava_rotator, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.trava_rotator, 'N/A')} N/A</td>
+      <td>Fixação dos parafusos de travas Rotator</td>
+      <td class="opt-nowrap">${checkMark(desm.trava_rotator, 'SIM')} SIM &nbsp; ${checkMark(desm.trava_rotator, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.trava_rotator, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Removido Unidade ROTATOR</td>
-      <td>${checkMark(desm.removido_rotator, 'SIM')} SIM &nbsp; ${checkMark(desm.removido_rotator, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.removido_rotator, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.removido_rotator, 'SIM')} SIM &nbsp; ${checkMark(desm.removido_rotator, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.removido_rotator, 'N/A')} N/A</td>
     </tr>
     <tr>
-      <td>Fixaçao dos parafusos de travas Coluna</td>
-      <td>${checkMark(desm.trava_coluna, 'SIM')} SIM &nbsp; ${checkMark(desm.trava_coluna, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.trava_coluna, 'N/A')} N/A</td>
+      <td>Fixação dos parafusos de travas Coluna</td>
+      <td class="opt-nowrap">${checkMark(desm.trava_coluna, 'SIM')} SIM &nbsp; ${checkMark(desm.trava_coluna, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.trava_coluna, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Suporte Fixação Parede Removido e Guardado</td>
-      <td>${checkMark(desm.parede_removido_2, 'SIM')} SIM &nbsp; ${checkMark(desm.parede_removido_2, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.parede_removido_2, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.parede_removido_2, 'SIM')} SIM &nbsp; ${checkMark(desm.parede_removido_2, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.parede_removido_2, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Retirada da Base</td>
-      <td>${checkMark(desm.retirada_base, 'SIM')} SIM &nbsp; ${checkMark(desm.retirada_base, 'NÃO')} NÃO</td>
-      <td>${checkMark(desm.retirada_base, 'N/A')} N/A</td>
+      <td class="opt-nowrap">${checkMark(desm.retirada_base, 'SIM')} SIM &nbsp; ${checkMark(desm.retirada_base, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.retirada_base, 'N/A')} N/A</td>
     </tr>
     <tr>
       <td>Fotos do Kit de barras de transporte</td>
-      <td>${checkMark(desm.foto_barras, 'SIM')} SIM &nbsp; ${checkMark(desm.foto_barras, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.foto_barras, 'SIM')} SIM &nbsp; ${checkMark(desm.foto_barras, 'NÃO')} NÃO</td>
       <td>${safeText(desm.foto_barras_obs)}</td>
     </tr>
     <tr>
       <td>Base foi guardada</td>
-      <td>${checkMark(desm.emb_base, 'Caixa Original')} Caixa Original &nbsp; ${checkMark(desm.emb_base, 'Outra embalagem')} Outra embalagem</td>
+      <td class="opt-nowrap">${checkMark(desm.emb_base, 'Caixa Original')} Caixa Original &nbsp; ${checkMark(desm.emb_base, 'Outra embalagem')} Outra embalagem</td>
       <td>${safeText(desm.emb_base_detalhe)}</td>
     </tr>
     <tr>
       <td>Unidade Principal embalada</td>
-      <td>${checkMark(desm.emb_principal, 'Caixa Original')} Caixa Original &nbsp; ${checkMark(desm.emb_principal, 'Outra embalagem')} Outra embalagem</td>
+      <td class="opt-nowrap">${checkMark(desm.emb_principal, 'Caixa Original')} Caixa Original &nbsp; ${checkMark(desm.emb_principal, 'Outra embalagem')} Outra embalagem</td>
       <td>${safeText(desm.emb_principal_detalhe)}</td>
     </tr>
     <tr>
       <td>Unidade ROTATOR embalada</td>
-      <td>${checkMark(desm.emb_rotator, 'Caixa Original')} Caixa Original &nbsp; ${checkMark(desm.emb_rotator, 'Outra embalagem')} Outra embalagem</td>
+      <td class="opt-nowrap">${checkMark(desm.emb_rotator, 'Caixa Original')} Caixa Original &nbsp; ${checkMark(desm.emb_rotator, 'Outra embalagem')} Outra embalagem</td>
       <td>${safeText(desm.emb_rotator_detalhe)}</td>
     </tr>
     <tr>
       <td>Unidade CEPH embalada</td>
-      <td>${checkMark(desm.emb_ceph, 'Caixa Original')} Caixa Original &nbsp; ${checkMark(desm.emb_ceph, 'Outra embalagem')} Outra embalagem</td>
+      <td class="opt-nowrap">${checkMark(desm.emb_ceph, 'Caixa Original')} Caixa Original &nbsp; ${checkMark(desm.emb_ceph, 'Outra embalagem')} Outra embalagem</td>
       <td>${safeText(desm.emb_ceph_detalhe)}</td>
     </tr>
     <tr>
       <td>Foto da embalagem</td>
-      <td>${checkMark(desm.foto_embalagem, 'SIM')} SIM &nbsp; ${checkMark(desm.foto_embalagem, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.foto_embalagem, 'SIM')} SIM &nbsp; ${checkMark(desm.foto_embalagem, 'NÃO')} NÃO</td>
       <td>${safeText(desm.foto_embalagem_obs)}</td>
     </tr>
     <tr>
       <td>Foto das Caixas</td>
-      <td>${checkMark(desm.foto_caixas, 'SIM')} SIM &nbsp; ${checkMark(desm.foto_caixas, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.foto_caixas, 'SIM')} SIM &nbsp; ${checkMark(desm.foto_caixas, 'NÃO')} NÃO</td>
       <td>${safeText(desm.foto_caixas_obs)}</td>
     </tr>
     <tr>
       <td>Liberado para transporte</td>
-      <td>${checkMark(desm.liberado_transporte, 'SIM')} SIM &nbsp; ${checkMark(desm.liberado_transporte, 'NÃO')} NÃO</td>
+      <td class="opt-nowrap">${checkMark(desm.liberado_transporte, 'SIM')} SIM &nbsp; ${checkMark(desm.liberado_transporte, 'NÃO')} NÃO</td>
       <td>${safeText(desm.liberado_transporte_obs)}</td>
     </tr>
     <tr>
       <td>Volumes:</td>
-      <td colspan="2">Qquantidade: <b>${safeText(desm.volumes_qtd, '_____')}</b></td>
+      <td colspan="2">Quantidade: <b>${safeText(desm.volumes_qtd, '_____')}</b></td>
     </tr>
     <tr>
       <td>Transportadora</td>
@@ -7109,48 +7195,67 @@ function gerarHtmlChecklistDesmontagem(dados, desm, sigs) {
 <html>
 <head>
 <meta charset="UTF-8">
+<meta name="format-detection" content="telephone=no">
 <style>${PDF_GLOBAL_STYLE}</style>
 </head>
 <body>
+<div class="desm-page">
 
   <!-- CABEÇALHO -->
   <table class="header-table" style="margin-bottom: 2px;">
+    <colgroup>
+      <col style="width: 30%;">
+      <col style="width: 70%;">
+    </colgroup>
     <tr>
-      <td style="width: 30%; vertical-align: middle;">
-        <img src="${VATECH_LOGO_BASE64}" style="height: 20px; width: auto;" alt="Vatech" />
+      <td style="vertical-align: middle; padding: 2px 4px;">
+        <img src="${VATECH_LOGO_BASE64}" style="height: 18px; width: auto;" alt="Vatech" />
       </td>
-      <td style="width: 70%; text-align: right; vertical-align: middle;">
-        <span style="font-size: 7.5pt; color: #555; margin-right: 12px;">rev.00</span>
-        <b style="font-size: 10.5pt; color: #000;">Check list de Desmontagem - Equipamentos</b>
+      <td style="text-align: right; vertical-align: middle; padding: 2px 4px;">
+        <span style="font-size: 7.2pt; color: #555; margin-right: 10px;">rev.00</span>
+        <b style="font-size: 10pt; color: #000;">Check list de Desmontagem - Equipamentos</b>
       </td>
     </tr>
   </table>
 
   <!-- DADOS IDENTIFICAÇÃO -->
-  <table style="margin-bottom: 3px;">
+  <table style="margin-bottom: 2px;">
+    <colgroup>
+      <col style="width: 14%;">
+      <col style="width: 36%;">
+      <col style="width: 16%;">
+      <col style="width: 34%;">
+    </colgroup>
     <tr>
-      <td style="width: 14%; font-weight: bold; background: #fafafa;">Cliente:</td>
+      <td style="font-weight: bold; background: #fafafa;">Cliente:</td>
       <td colspan="3" style="font-weight: bold;">${safeText(cli.razaoSocial)}</td>
     </tr>
     <tr>
-      <td style="width: 14%; font-weight: bold; background: #fafafa;">Data:</td>
-      <td style="width: 36%;">${safeText(dados.dataCriacao || formatBrDate(new Date()))}</td>
-      <td style="width: 16%; font-weight: bold; background: #fafafa;">Equipamento:</td>
-      <td style="width: 34%; font-weight: bold;">${safeText(eq.modelo || 'PaX-i')}</td>
+      <td style="font-weight: bold; background: #fafafa;">Data:</td>
+      <td>${safeText(formatBrDate(dados.dataCriacao) || formatBrDate(new Date()))}</td>
+      <td style="font-weight: bold; background: #fafafa;">Equipamento:</td>
+      <td style="font-weight: bold;">${safeText(eq.modelo || 'PaX-i')}</td>
     </tr>
     <tr>
       <td style="font-weight: bold; background: #fafafa;">N. Série:</td>
-      <td colspan="3" style="font-weight: bold;">${safeText(eq.nSerie)}</td>
+      <td style="font-weight: bold;">${safeText(eq.nSerie)}</td>
+      <td style="font-weight: bold; background: #fafafa;">OS nº:</td>
+      <td style="font-weight: bold;">${safeText(dados.idAtendimento)}</td>
     </tr>
   </table>
 
   <!-- TABELA DE 40 ATIVIDADES -->
-  <table class="chk-table">
+  <table class="chk-desm-table">
+    <colgroup>
+      <col style="width: 35%;">
+      <col style="width: 28%;">
+      <col style="width: 37%;">
+    </colgroup>
     <thead>
       <tr>
-        <th style="width: 44%;">Atividade</th>
-        <th style="width: 28%;">Check</th>
-        <th style="width: 28%;">Observação</th>
+        <th>Atividade</th>
+        <th>Check</th>
+        <th>Observação</th>
       </tr>
     </thead>
     <tbody>
@@ -7159,39 +7264,44 @@ function gerarHtmlChecklistDesmontagem(dados, desm, sigs) {
   </table>
 
   <!-- OBSERVAÇÃO -->
-  <div style="border: 1px solid #000; border-top: none; padding: 3px 5px; font-size: 7pt; min-height: 34px;">
-    <b>Observação:</b><br>
-    ${safeText(desm.observacoes, '').replace(/\n/g, '<br>')}
+  <div style="border: 1px solid #000; border-top: none; padding: 2px 4px; font-size: 6.6pt; min-height: 24px;">
+    <b>Observação:</b> ${safeText(desm.observacoes, '').replace(/\n/g, '<br>')}
   </div>
 
   <!-- TÉCNICO E ASSINATURA -->
-  <table style="margin-top: 4px; border: 1px solid #000;">
+  <table style="margin-top: 3px; border: 1px solid #000;">
+    <colgroup>
+      <col style="width: 36%;">
+      <col style="width: 32%;">
+      <col style="width: 32%;">
+    </colgroup>
     <tr>
-      <td colspan="3" style="font-size: 7pt; font-weight: bold; background: #fafafa; padding: 1.5px 4px; border-bottom: 1px solid #000;">
+      <td colspan="3" style="font-size: 6.8pt; font-weight: bold; background: #fafafa; padding: 1px 4px; border-bottom: 1px solid #000;">
         Técnico:
       </td>
     </tr>
-    <tr style="height: 44px; vertical-align: bottom;">
-      <td style="width: 36%; text-align: center; border-right: 1px solid #000; padding: 2px;">
-        ${sigs.tecnico ? `<img src="${sigs.tecnico}" style="max-height: 32px; max-width: 90%;" alt="Assinatura" />` : '<div style="height: 26px;"></div>'}
-        <div style="border-top: 1px solid #000; font-size: 7pt; font-weight: bold; padding-top: 1px;">Assinatura</div>
+    <tr style="height: 38px; vertical-align: bottom;">
+      <td style="text-align: center; border-right: 1px solid #000; padding: 2px;">
+        ${sigs.tecnico ? `<img src="${sigs.tecnico}" style="max-height: 26px; max-width: 90%; display: block; margin: 0 auto 1px;" alt="Assinatura" />` : '<div style="height: 22px;"></div>'}
+        <div style="border-top: 1px solid #000; font-size: 6.8pt; font-weight: bold; padding-top: 1px;">Assinatura</div>
       </td>
-      <td style="width: 32%; text-align: center; border-right: 1px solid #000; padding: 2px; font-size: 7pt;">
-        <div style="font-weight: bold; min-height: 22px; display: flex; align-items: flex-end; justify-content: center;">${safeText(tec.nomeTecnico, 'Lucas Gato')}</div>
-        <div style="border-top: 1px solid #000; font-size: 7pt; font-weight: bold; padding-top: 1px;">Nome</div>
+      <td style="text-align: center; border-right: 1px solid #000; padding: 2px; font-size: 6.8pt;">
+        <div style="font-weight: bold; min-height: 20px; display: flex; align-items: flex-end; justify-content: center;">${safeText(tec.nomeTecnico, 'Lucas Gato')}</div>
+        <div style="border-top: 1px solid #000; font-size: 6.8pt; font-weight: bold; padding-top: 1px;">Nome</div>
       </td>
-      <td style="width: 32%; text-align: center; padding: 2px; font-size: 7pt;">
-        <div style="font-weight: bold; min-height: 22px; display: flex; align-items: flex-end; justify-content: center;">${safeText(tec.empresa, 'EXACTA MANUTENCOES')}</div>
-        <div style="border-top: 1px solid #000; font-size: 7pt; font-weight: bold; padding-top: 1px;">Empresa</div>
+      <td style="text-align: center; padding: 2px; font-size: 6.8pt;">
+        <div style="font-weight: bold; min-height: 20px; display: flex; align-items: flex-end; justify-content: center;">${safeText(tec.empresa, 'EXACTA MANUTENCOES')}</div>
+        <div style="border-top: 1px solid #000; font-size: 6.8pt; font-weight: bold; padding-top: 1px;">Empresa</div>
       </td>
     </tr>
   </table>
 
   <!-- RODAPÉ CONFIDENCIAL -->
-  <div style="margin-top: 4px; text-align: center; font-size: 6.5pt; color: #555;">
+  <div style="margin-top: 3px; text-align: center; font-size: 6.3pt; color: #555;">
     Copyright © 2022 VATECH Networks | All Rights Reserved. / Confidential
   </div>
 
+</div>
 </body>
 </html>`;
 }
@@ -7208,6 +7318,7 @@ function gerarHtmlChecklist(dados, c, sigs) {
 <html>
 <head>
 <meta charset="UTF-8">
+<meta name="format-detection" content="telephone=no">
 <style>${PDF_GLOBAL_STYLE}</style>
 </head>
 <body>
@@ -7229,7 +7340,7 @@ function gerarHtmlChecklist(dados, c, sigs) {
   <table style="margin-bottom: 2px;">
     <tr>
       <td style="width: 17%;" class="bg-header-blue">Data de Instalação</td>
-      <td style="width: 18%;" class="bg-header-white text-center">${safeText(dados.dataCriacao || formatBrDate(new Date()))}</td>
+      <td style="width: 18%;" class="bg-header-white text-center">${safeText(formatBrDate(dados.dataCriacao) || formatBrDate(new Date()))}</td>
       <td style="width: 10%;" class="bg-header-blue">Técnico</td>
       <td style="width: 23%;" class="bg-header-white text-center">${safeText(tec.nomeTecnico)}</td>
       <td style="width: 11%;" class="bg-header-blue">Empresa</td>
@@ -7732,10 +7843,15 @@ function gerarHtmlRelatorio(dados, rel, sigs) {
   const eq = dados.equipamento || {};
   const tec = dados.tecnico || {};
 
+  const dataIniBr = formatBrDate(rel.dataInicial) || formatBrDate(dados.dataCriacao) || formatBrDate(new Date());
+  const dataFimBr = formatBrDate(rel.dataFinal || rel.dataFim) || dataIniBr;
+  const garantiaTxt = rel.garantia || ((eq.anosGarantia || '5') + ' Anos');
+
   return `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
+<meta name="format-detection" content="telephone=no">
 <style>${PDF_GLOBAL_STYLE}</style>
 </head>
 <body>
@@ -7770,15 +7886,21 @@ function gerarHtmlRelatorio(dados, rel, sigs) {
   <!-- DADOS GERAIS -->
   <div class="banner-gray" style="text-align: center;">Dados Gerais</div>
   <table>
+    <colgroup>
+      <col style="width: 15%;">
+      <col style="width: 39%;">
+      <col style="width: 14%;">
+      <col style="width: 32%;">
+    </colgroup>
     <tr>
-      <td style="width: 15%; font-weight: bold;">CLIENTE:</td>
+      <td style="font-weight: bold;">CLIENTE:</td>
       <td colspan="3" style="font-weight: bold;">${safeText(cli.razaoSocial)}</td>
     </tr>
     <tr>
       <td style="font-weight: bold;">EQUIPAMENTO:</td>
-      <td style="width: 35%;">${safeText(eq.modelo || 'PaX-i')}</td>
-      <td style="width: 15%; font-weight: bold;">n. Série:</td>
-      <td style="width: 35%; font-weight: bold;">${safeText(eq.nSerie)}</td>
+      <td>${safeText(eq.modelo || 'PaX-i')}</td>
+      <td style="font-weight: bold;">n. Série:</td>
+      <td style="font-weight: bold;">${safeText(eq.nSerie)}</td>
     </tr>
     <tr>
       <td style="font-weight: bold;">ENDEREÇO:</td>
@@ -7795,15 +7917,15 @@ function gerarHtmlRelatorio(dados, rel, sigs) {
     <tr>
       <td style="font-weight: bold;">Período :</td>
       <td colspan="3">
-        Horario inicial: <b>${safeText(rel.horaInicial, '____:____')}</b> &nbsp;&nbsp;&nbsp; Data: <b>${safeText(rel.dataInicial, formatBrDate(new Date()))}</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-        Horario Final: <b>${safeText(rel.horaFinal, '____:____')}</b> &nbsp;&nbsp;&nbsp; Data: <b>${safeText(rel.dataFinal, formatBrDate(new Date()))}</b>
+        Horário inicial: <b>${safeText(rel.horaInicial, '____:____')}</b> &nbsp;&nbsp;&nbsp; Data: <b>${safeText(dataIniBr)}</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        Horário Final: <b>${safeText(rel.horaFinal, '____:____')}</b> &nbsp;&nbsp;&nbsp; Data: <b>${safeText(dataFimBr)}</b>
       </td>
     </tr>
     <tr>
       <td style="font-weight: bold;">Motivo:</td>
       <td>${safeText(rel.motivo || 'INSTALAÇÃO DE EQUIPAMENTO')}</td>
       <td style="font-weight: bold;">Garantia:</td>
-      <td>${safeText(eq.anosGarantia || '5')} Anos</td>
+      <td>${safeText(garantiaTxt)}</td>
     </tr>
   </table>
 
@@ -7821,7 +7943,7 @@ function gerarHtmlRelatorio(dados, rel, sigs) {
   <table style="margin-top: 6px;">
     <tr>
       <td style="border: none; padding: 2px 0; font-size: 8.5pt;">
-        <b>Data:</b> ${formatBrDate(new Date())}
+        <b>Data:</b> ${safeText(dataFimBr)}
       </td>
     </tr>
     <tr>
@@ -7879,11 +8001,18 @@ function gerarHtmlGarantia(dados, gar, sigs) {
   const dataInicio = dados.dataCriacao || new Date().toISOString().slice(0, 10);
   let dataTermino = '';
   try {
-    const d = new Date(dataInicio);
+    const mIso = String(dataInicio).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const mBr = String(dataInicio).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    const d = mIso
+      ? new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]), 12, 0, 0)
+      : (mBr ? new Date(Number(mBr[3]), Number(mBr[2]) - 1, Number(mBr[1]), 12, 0, 0) : new Date(dataInicio));
     const anos = parseInt(eq.anosGarantia || 5, 10);
     d.setFullYear(d.getFullYear() + anos);
     d.setDate(d.getDate() - 1);
-    dataTermino = d.toISOString().slice(0, 10);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    dataTermino = `${yyyy}-${mm}-${dd}`;
   } catch (e) {
     dataTermino = '2031-09-29';
   }
@@ -7892,6 +8021,7 @@ function gerarHtmlGarantia(dados, gar, sigs) {
 <html>
 <head>
 <meta charset="UTF-8">
+<meta name="format-detection" content="telephone=no">
 <style>${PDF_GLOBAL_STYLE}</style>
 </head>
 <body>
@@ -7967,8 +8097,8 @@ function gerarHtmlGarantia(dados, gar, sigs) {
     <tr style="text-align: center;">
       <td style="font-weight: bold;">${safeText(eq.anosGarantia || '5')} Anos Total</td>
       <td>${safeText(cli.cidadeUf)}</td>
-      <td>${safeText(dataInicio)}</td>
-      <td style="font-weight: bold;">${safeText(dataTermino)}</td>
+      <td>${safeText(formatBrDate(dataInicio))}</td>
+      <td style="font-weight: bold;">${safeText(formatBrDate(dataTermino))}</td>
     </tr>
   </table>
 
@@ -8075,6 +8205,7 @@ function gerarHtmlFeedback(dados, fb, sigs) {
 <html>
 <head>
 <meta charset="UTF-8">
+<meta name="format-detection" content="telephone=no">
 <style>${PDF_GLOBAL_STYLE}</style>
 </head>
 <body>
@@ -8095,7 +8226,7 @@ function gerarHtmlFeedback(dados, fb, sigs) {
   <table style="margin-bottom: 2px;">
     <tr>
       <td style="width: 14%;" class="bg-header-blue">Data de</td>
-      <td style="width: 18%;" class="bg-header-white text-center">${safeText(dados.dataCriacao || formatBrDate(new Date()))}</td>
+      <td style="width: 18%;" class="bg-header-white text-center">${safeText(formatBrDate(dados.dataCriacao) || formatBrDate(new Date()))}</td>
       <td style="width: 12%;" class="bg-header-blue">Técnico</td>
       <td style="width: 26%;" class="bg-header-white text-center">${safeText(tec.nomeTecnico)}</td>
       <td style="width: 10%;" class="bg-header-blue">Empresa</td>
@@ -8374,6 +8505,7 @@ function gerarHtmlAnexoFotos(dados, fotos, sigs) {
 <html>
 <head>
 <meta charset="UTF-8">
+<meta name="format-detection" content="telephone=no">
 <style>${PDF_GLOBAL_STYLE}</style>
 </head>
 <body>
@@ -8461,6 +8593,7 @@ function gerarHtmlDossieDesmontagem(dados, desm, relDesm, sigs) {
 <html>
 <head>
 <meta charset="UTF-8">
+<meta name="format-detection" content="telephone=no">
 <title>Vatech Exacta - Dossiê de Desmontagem (${dados && dados.idAtendimento ? dados.idAtendimento : ''})</title>
 <style>${PDF_GLOBAL_STYLE}</style>
 </head>
@@ -8516,6 +8649,7 @@ function gerarHtmlDossieMontagem(dados, chk, relMont, gar, fb, sigs, fotos) {
 <html>
 <head>
 <meta charset="UTF-8">
+<meta name="format-detection" content="telephone=no">
 <title>Vatech Exacta - Dossiê de Montagem (${dados && dados.idAtendimento ? dados.idAtendimento : ''})</title>
 <style>${PDF_GLOBAL_STYLE}</style>
 </head>
